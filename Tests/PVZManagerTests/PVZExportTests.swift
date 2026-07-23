@@ -16,7 +16,7 @@ struct PVZExportTests {
         decoder.dateDecodingStrategy = .iso8601
         let document = try decoder.decode(PVZExportDocument.self, from: data)
 
-        #expect(document.schemaVersion == 2)
+        #expect(document.schemaVersion == 3)
         #expect(document.exportedAt == exportedAt)
         #expect(document.cities["Тверь"]?.count == 1)
         #expect(document.cities["Калуга"]?.isEmpty == true)
@@ -33,7 +33,7 @@ struct PVZExportTests {
         let json = try #require(String(data: data, encoding: .utf8))
 
         #expect(json.contains("\n"))
-        #expect(json.contains("\"legacyID\""))
+        #expect(!json.contains("\"legacyID\""))
         #expect(json.contains("\"marketplaces\""))
         #expect(!json.contains("createdAt"))
         #expect(!json.contains(location.id.uuidString))

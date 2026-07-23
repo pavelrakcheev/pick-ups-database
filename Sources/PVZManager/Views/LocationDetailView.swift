@@ -14,13 +14,6 @@ struct LocationDetailView: View {
     var body: some View {
         Form {
             Section("Основное") {
-                LabeledContent("Номер") {
-                    TextField("Номер", value: $location.legacyID, format: .number)
-                        .frame(width: 100)
-                        .multilineTextAlignment(.trailing)
-                }
-                issue(.legacyID)
-
                 TextField("Название", text: $location.name)
                 issue(.name)
 
@@ -76,7 +69,7 @@ struct LocationDetailView: View {
 
     private var changeFingerprint: String {
         [
-            String(location.legacyID), location.city, location.name, location.address,
+            location.city, location.name, location.address,
             location.district, location.marketplaces.joined(separator: ","),
             location.openingTime, location.closingTime, String(location.employeeCount)
         ].joined(separator: "|")

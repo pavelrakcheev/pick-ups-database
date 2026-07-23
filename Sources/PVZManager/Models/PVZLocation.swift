@@ -4,6 +4,7 @@ import SwiftData
 @Model
 final class PVZLocation {
     @Attribute(.unique) var id: UUID
+    // Retained internally so databases created by version 1.0 migrate without data loss.
     var legacyID: Int
     var city: String
     var name: String

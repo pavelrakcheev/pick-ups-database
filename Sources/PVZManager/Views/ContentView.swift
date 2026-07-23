@@ -37,6 +37,24 @@ struct ContentView: View {
         return locations.first { $0.id == selectedID }
     }
 
+    private var isDeleteConfirmationPresented: Binding<Bool> {
+        Binding(
+            get: { pendingDeletion != nil },
+            set: { isPresented in
+                if !isPresented { pendingDeletion = nil }
+            }
+        )
+    }
+
+    private var isImportConfirmationPresented: Binding<Bool> {
+        Binding(
+            get: { pendingImport != nil },
+            set: { isPresented in
+                if !isPresented { pendingImport = nil }
+            }
+        )
+    }
+
     var body: some View {
         NavigationSplitView {
             CitySidebarView(
@@ -50,7 +68,7 @@ struct ContentView: View {
             LocationListView(
                 locations: filteredLocations,
                 selection: $selectedID,
-                searchText: $searchText
+                searchText: searchText
             )
             .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 420)
         } detail: {
@@ -72,36 +90,18 @@ struct ContentView: View {
             }
         }
         .navigationTitle(AppLocalization.displayName)
+        .searchable(text: $searchText, placement: .toolbar, prompt: "Название, адрес или район")
+        .searchToolbarBehavior(.automatic)
         .toolbar {
-            ToolbarItemGroup {
-                Button(action: addLocation) {
-                    Label("Добавить ПВЗ", systemImage: "plus")
-                }
-                .keyboardShortcut("n", modifiers: .command)
-                .disabled(cities.isEmpty)
-
-                Button(action: duplicateSelected) {
-                    Label("Дублировать", systemImage: "plus.square.on.square")
-                }
-                .disabled(selectedLocation == nil)
-
-                Button(role: .destructive, action: requestDelete) {
-                    Label("Удалить", systemImage: "trash")
-                }
-                .disabled(selectedLocation == nil)
-
-                Divider()
-
-                Button(action: importJSON) {
-                    Label("Импорт JSON", systemImage: "square.and.arrow.down")
-                }
-                .keyboardShortcut("i", modifiers: [.command, .shift])
-
-                Button(action: exportJSON) {
-                    Label("Экспорт JSON", systemImage: "square.and.arrow.up")
-                }
-                .keyboardShortcut("e", modifiers: [.command, .shift])
-            }
+            ContentToolbar(
+                canAddLocation: !cities.isEmpty,
+                hasSelection: selectedLocation != nil,
+                onAddLocation: addLocation,
+                onDuplicate: duplicateSelected,
+                onDelete: requestDelete,
+                onImport: importJSON,
+                onExport: exportJSON
+            )
         }
         .task {
             do {
@@ -126,10 +126,7 @@ struct ContentView: View {
         }
         .confirmationDialog(
             "Удалить ПВЗ?",
-            isPresented: Binding(
-                get: { pendingDeletion != nil },
-                set: { if !$0 { pendingDeletion = nil } }
-            ),
+            isPresented: isDeleteConfirmationPresented,
             titleVisibility: .visible,
             presenting: pendingDeletion
         ) { location in
@@ -138,14 +135,11 @@ struct ContentView: View {
             }
             Button("Отмена", role: .cancel) {}
         } message: { location in
-            Text("ПВЗ №\(location.legacyID) будет удалён из локальной базы.")
+            Text("ПВЗ «\(location.name)» будет удалён из локальной базы.")
         }
         .confirmationDialog(
             "Заменить локальную базу?",
-            isPresented: Binding(
-                get: { pendingImport != nil },
-                set: { if !$0 { pendingImport = nil } }
-            ),
+            isPresented: isImportConfirmationPresented,
             titleVisibility: .visible,
             presenting: pendingImport
         ) { pending in

@@ -36,6 +36,7 @@ struct AddCitySheet: View {
                 Button("Отмена", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Добавить", action: addCity)
+                    .buttonStyle(.glassProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(cleanedName.isEmpty || isDuplicate)
             }

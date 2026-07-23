@@ -16,7 +16,7 @@ struct WelcomeView: View {
                 Button(action: onImport) {
                     Label("Импортировать JSON", systemImage: "square.and.arrow.down")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
 
                 if hasCities {
                     Button("Добавить ПВЗ", action: onAddLocation)

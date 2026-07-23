@@ -1,7 +1,6 @@
 import Foundation
 
 enum PVZField: String, Hashable, Sendable {
-    case legacyID
     case city
     case name
     case address
@@ -19,16 +18,10 @@ struct PVZValidationIssue: Identifiable, Hashable, Sendable {
 enum PVZValidator {
     static func validate(
         _ location: PVZLocation,
-        allLocations: [PVZLocation]
+        allLocations _: [PVZLocation]
     ) -> [PVZValidationIssue] {
         var issues: [PVZValidationIssue] = []
 
-        if location.legacyID < 1 {
-            issues.append(.init(field: .legacyID, message: "Номер должен быть больше нуля."))
-        }
-        if allLocations.contains(where: { $0.id != location.id && $0.legacyID == location.legacyID }) {
-            issues.append(.init(field: .legacyID, message: "Этот номер уже используется."))
-        }
         if location.city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             issues.append(.init(field: .city, message: "Укажите город."))
         }

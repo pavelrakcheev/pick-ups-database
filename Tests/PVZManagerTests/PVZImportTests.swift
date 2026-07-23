@@ -36,28 +36,41 @@ struct PVZImportTests {
         #expect(payload.locations.isEmpty)
     }
 
-    @Test func duplicateLocationIdentifiersAreRejected() throws {
-        let first = makeLocation()
-        let second = PVZLocation(
-            legacyID: first.legacyID,
-            city: "Калуга",
-            name: "Второй пункт",
-            address: "Другая улица, 2",
-            district: "",
-            marketplaces: [],
-            openingTime: "09:00",
-            closingTime: "21:00",
-            employeeCount: 1
-        )
-        let data = try PVZExportService.makeData(
-            cities: [first.city, second.city],
-            locations: [first, second],
-            exportedAt: .distantPast
-        )
-
-        #expect(throws: PVZImportService.ImportError.self) {
-            try PVZImportService.parse(data: data)
+    @Test func duplicateLegacyIdentifiersAreReassignedInternally() throws {
+        let json = """
+        {
+          "schemaVersion": 2,
+          "exportedAt": "2026-07-23T10:00:00Z",
+          "cities": {
+            "Калуга": [{
+              "legacyID": 7,
+              "name": "Первый пункт",
+              "address": "Тестовая улица, 1",
+              "district": "",
+              "marketplaces": [],
+              "openingTime": "09:00",
+              "closingTime": "21:00",
+              "employeeCount": 1
+            }],
+            "Тверь": [{
+              "legacyID": 7,
+              "name": "Второй пункт",
+              "address": "Тестовая улица, 2",
+              "district": "",
+              "marketplaces": [],
+              "openingTime": "10:00",
+              "closingTime": "22:00",
+              "employeeCount": 1
+            }]
+          }
         }
+        """
+
+        let payload = try PVZImportService.parse(data: Data(json.utf8))
+        let internalIdentifiers = Set(payload.locations.map(\.legacyID))
+
+        #expect(payload.locations.count == 2)
+        #expect(internalIdentifiers.count == 2)
     }
 
     private func makeLocation() -> PVZLocation {
