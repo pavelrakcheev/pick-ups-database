@@ -6,6 +6,7 @@ struct ContentToolbarConfiguration {
     let sortOption: Binding<PVZSortOption>
     let selectedDistrict: Binding<String>
     let selectedMarketplaces: Binding<Set<String>>
+    let isFilterPopoverPresented: Binding<Bool>
     let districts: [String]
     let marketplaces: [String]
     let onAddLocation: () -> Void
@@ -67,68 +68,21 @@ struct ContentToolbar: ToolbarContent {
         ToolbarSpacer(.fixed)
 
         ToolbarItem {
-            Menu {
-                Menu("Сортировка", systemImage: "arrow.up.arrow.down") {
-                    Picker("Сортировка", selection: configuration.sortOption) {
-                        ForEach(PVZSortOption.allCases) { option in
-                            Text(option.title).tag(option)
-                        }
-                    }
-                }
-
-                Menu("Район", systemImage: "map") {
-                    Picker("Район", selection: configuration.selectedDistrict) {
-                        Text("Все районы").tag("")
-                        Divider()
-                        ForEach(configuration.districts, id: \.self) { district in
-                            Text(district).tag(district)
-                        }
-                    }
-                }
-                .disabled(configuration.districts.isEmpty)
-
-                Menu("Маркетплейсы", systemImage: "storefront") {
-                    Button("Выбрать все", systemImage: "checkmark.circle") {
-                        configuration.selectedMarketplaces.wrappedValue = Set(configuration.marketplaces)
-                    }
-                    .disabled(
-                        configuration.marketplaces.isEmpty
-                            || configuration.selectedMarketplaces.wrappedValue == Set(configuration.marketplaces)
-                    )
-
-                    Button("Снять выбор", systemImage: "circle") {
-                        configuration.selectedMarketplaces.wrappedValue.removeAll()
-                    }
-                    .disabled(configuration.selectedMarketplaces.wrappedValue.isEmpty)
-
-                    Divider()
-
-                    ForEach(configuration.marketplaces, id: \.self) { marketplace in
-                        Toggle(marketplace, isOn: marketplaceBinding(marketplace))
-                    }
-                }
-                .disabled(configuration.marketplaces.isEmpty)
-
-                Divider()
-
-                Button(
-                    "Сбросить фильтры",
-                    systemImage: "arrow.counterclockwise",
-                    action: configuration.onResetFilters
-                )
-                .disabled(
-                    !hasActiveFilters
-                        && configuration.sortOption.wrappedValue == .alphabetical
-                )
+            Button {
+                configuration.isFilterPopoverPresented.wrappedValue.toggle()
             } label: {
                 Label(
                     "Сортировка и фильтры",
-                    systemImage: hasActiveFilters
-                        ? "line.3.horizontal.decrease.circle.fill"
-                        : "line.3.horizontal.decrease.circle"
+                    systemImage: "line.3.horizontal.decrease.circle"
                 )
             }
             .buttonBorderShape(.circle)
+            .popover(
+                isPresented: configuration.isFilterPopoverPresented,
+                arrowEdge: .top
+            ) {
+                PVZFilterPopover(configuration: configuration)
+            }
         }
 
         ToolbarSpacer(.flexible)
@@ -161,16 +115,4 @@ struct ContentToolbar: ToolbarContent {
         }
     }
 
-    private func marketplaceBinding(_ marketplace: String) -> Binding<Bool> {
-        Binding(
-            get: { configuration.selectedMarketplaces.wrappedValue.contains(marketplace) },
-            set: { isSelected in
-                if isSelected {
-                    configuration.selectedMarketplaces.wrappedValue.insert(marketplace)
-                } else {
-                    configuration.selectedMarketplaces.wrappedValue.remove(marketplace)
-                }
-            }
-        )
-    }
 }

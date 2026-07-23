@@ -12,8 +12,8 @@ struct ContentView: View {
     @SceneStorage("sortOption") private var sortOptionRawValue = PVZSortOption.alphabetical.rawValue
     @State private var selectedID: UUID?
     @State private var searchText = ""
-    @State private var selectedDistrict = ""
-    @State private var selectedMarketplaces: Set<String> = []
+    @State private var locationFilter = PVZLocationFilter()
+    @State private var isFilterPopoverPresented = false
     @State private var pendingDeletion: PVZLocation?
     @State private var pendingImport: PendingImport?
     @State private var isAddingCity = false
@@ -34,13 +34,6 @@ struct ContentView: View {
             return matchesCity && matchesSearch && locationFilter.matches(location)
         }
         return filtered.sorted(by: locationSort)
-    }
-
-    private var locationFilter: PVZLocationFilter {
-        PVZLocationFilter(
-            district: selectedDistrict,
-            marketplaces: selectedMarketplaces
-        )
     }
 
     private var sortOption: PVZSortOption {
@@ -147,18 +140,20 @@ struct ContentView: View {
             }
         }
         .onChange(of: selectedCity) {
-            if !selectedDistrict.isEmpty, !availableDistricts.contains(selectedDistrict) {
-                selectedDistrict = ""
+            if !locationFilter.district.isEmpty,
+               !availableDistricts.contains(locationFilter.district) {
+                locationFilter.district = ""
             }
             selectFirstVisibleIfNeeded(force: true)
         }
         .onChange(of: availableDistricts) {
-            if !selectedDistrict.isEmpty, !availableDistricts.contains(selectedDistrict) {
-                selectedDistrict = ""
+            if !locationFilter.district.isEmpty,
+               !availableDistricts.contains(locationFilter.district) {
+                locationFilter.district = ""
             }
         }
         .onChange(of: availableMarketplaces) {
-            selectedMarketplaces.formIntersection(availableMarketplaces)
+            locationFilter.marketplaces.formIntersection(availableMarketplaces)
         }
         .onChange(of: filteredLocations.map(\.id)) {
             selectFirstVisibleIfNeeded()
@@ -206,8 +201,9 @@ struct ContentView: View {
             canAddLocation: !cities.isEmpty,
             hasSelection: selectedLocation != nil,
             sortOption: sortOptionBinding,
-            selectedDistrict: $selectedDistrict,
-            selectedMarketplaces: $selectedMarketplaces,
+            selectedDistrict: $locationFilter.district,
+            selectedMarketplaces: $locationFilter.marketplaces,
+            isFilterPopoverPresented: $isFilterPopoverPresented,
             districts: availableDistricts,
             marketplaces: availableMarketplaces,
             onAddLocation: addLocation,
@@ -227,8 +223,7 @@ struct ContentView: View {
     }
 
     private func resetFilters() {
-        selectedDistrict = ""
-        selectedMarketplaces.removeAll()
+        locationFilter.reset()
         sortOptionRawValue = PVZSortOption.alphabetical.rawValue
     }
 

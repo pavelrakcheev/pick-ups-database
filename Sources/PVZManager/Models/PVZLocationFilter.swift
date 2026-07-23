@@ -14,4 +14,17 @@ struct PVZLocationFilter {
             || !marketplaces.isDisjoint(with: location.marketplaces)
         return matchesDistrict && matchesMarketplace
     }
+
+    mutating func selectAllMarketplaces(from availableMarketplaces: [String]) {
+        marketplaces = Set(availableMarketplaces)
+    }
+
+    mutating func clearMarketplaces() {
+        marketplaces.removeAll()
+    }
+
+    mutating func reset() {
+        district = ""
+        marketplaces.removeAll()
+    }
 }

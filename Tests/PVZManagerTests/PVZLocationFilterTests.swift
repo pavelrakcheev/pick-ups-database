@@ -23,6 +23,29 @@ struct PVZLocationFilterTests {
         #expect(filter.isActive)
     }
 
+    @Test func marketplaceSelectionCanBeSelectedAndCleared() {
+        var filter = PVZLocationFilter()
+
+        filter.selectAllMarketplaces(from: ["Ozon", "Wildberries", "Яндекс Маркет"])
+        #expect(filter.marketplaces == ["Ozon", "Wildberries", "Яндекс Маркет"])
+
+        filter.clearMarketplaces()
+        #expect(filter.marketplaces.isEmpty)
+    }
+
+    @Test func resetRestoresTheDefaultFilterState() {
+        var filter = PVZLocationFilter(
+            district: "Центральный",
+            marketplaces: ["Ozon"]
+        )
+
+        filter.reset()
+
+        #expect(filter.district.isEmpty)
+        #expect(filter.marketplaces.isEmpty)
+        #expect(!filter.isActive)
+    }
+
     private func makeLocation(district: String, marketplaces: [String]) -> PVZLocation {
         PVZLocation(
             legacyID: 1,

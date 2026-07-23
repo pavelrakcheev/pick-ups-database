@@ -15,6 +15,7 @@ All notable changes to Pick-ups database are documented here.
 - Removed city and “Все ПВЗ” icons from the sidebar for a cleaner hierarchy.
 - Combined JSON and Excel export options into one native toolbar menu.
 - Separated toolbar actions into explicit circular Liquid Glass controls.
+- Replaced nested filter menus with a persistent popover so multi-select changes stay open and update immediately.
 - Updated the application bundle version to 1.2.0.
 
 ### Removed
