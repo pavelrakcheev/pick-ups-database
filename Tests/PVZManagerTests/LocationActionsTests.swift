@@ -8,18 +8,6 @@ struct LocationActionsTests {
         #expect(LocationActions.nextLegacyID(in: locations) == 2)
     }
 
-    @Test func duplicateCopiesBusinessFieldsAndUsesFreshIdentity() {
-        let original = makeLocation(legacyID: 7)
-
-        let copy = LocationActions.makeDuplicate(of: original, allLocations: [original])
-
-        #expect(copy.id != original.id)
-        #expect(copy.legacyID == 1)
-        #expect(copy.name == "Тестовый пункт — копия")
-        #expect(copy.address == original.address)
-        #expect(copy.marketplaces == original.marketplaces)
-    }
-
     private func makeLocation(legacyID: Int) -> PVZLocation {
         PVZLocation(
             legacyID: legacyID,
