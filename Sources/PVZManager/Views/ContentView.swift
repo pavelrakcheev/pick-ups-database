@@ -9,8 +9,11 @@ struct ContentView: View {
     private var cities: [PVZCity]
 
     @SceneStorage("selectedCity") private var selectedCity = CityFilter.all
+    @SceneStorage("sortOption") private var sortOptionRawValue = PVZSortOption.alphabetical.rawValue
     @State private var selectedID: UUID?
     @State private var searchText = ""
+    @State private var locationFilter = PVZLocationFilter()
+    @State private var isFilterPopoverPresented = false
     @State private var pendingDeletion: PVZLocation?
     @State private var pendingImport: PendingImport?
     @State private var isAddingCity = false
@@ -21,15 +24,45 @@ struct ContentView: View {
     }
 
     private var filteredLocations: [PVZLocation] {
-        locations.filter { location in
+        let filtered = locations.filter { location in
             let matchesCity = selectedCity == CityFilter.all || location.city == selectedCity
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
             let matchesSearch = query.isEmpty
                 || location.name.localizedCaseInsensitiveContains(query)
                 || location.address.localizedCaseInsensitiveContains(query)
                 || location.district.localizedCaseInsensitiveContains(query)
-            return matchesCity && matchesSearch
+            return matchesCity && matchesSearch && locationFilter.matches(location)
         }
+        return filtered.sorted(by: locationSort)
+    }
+
+    private var sortOption: PVZSortOption {
+        PVZSortOption(rawValue: sortOptionRawValue) ?? .alphabetical
+    }
+
+    private var sortOptionBinding: Binding<PVZSortOption> {
+        Binding(
+            get: { sortOption },
+            set: { sortOptionRawValue = $0.rawValue }
+        )
+    }
+
+    private var availableDistricts: [String] {
+        let relevantLocations = locations.filter {
+            selectedCity == CityFilter.all || $0.city == selectedCity
+        }
+        return Set(
+            relevantLocations
+                .map(\.district)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        ).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    private var availableMarketplaces: [String] {
+        Set(locations.flatMap(\.marketplaces))
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     private var selectedLocation: PVZLocation? {
@@ -68,7 +101,8 @@ struct ContentView: View {
             LocationListView(
                 locations: filteredLocations,
                 selection: $selectedID,
-                searchText: searchText
+                searchText: searchText,
+                hasActiveFilters: locationFilter.isActive
             )
             .navigationSplitViewColumnWidth(min: 260, ideal: 320, max: 420)
         } detail: {
@@ -92,17 +126,7 @@ struct ContentView: View {
         .navigationTitle(AppLocalization.displayName)
         .searchable(text: $searchText, placement: .toolbar, prompt: "Название, адрес или район")
         .searchToolbarBehavior(.automatic)
-        .toolbar {
-            ContentToolbar(
-                canAddLocation: !cities.isEmpty,
-                hasSelection: selectedLocation != nil,
-                onAddLocation: addLocation,
-                onDuplicate: duplicateSelected,
-                onDelete: requestDelete,
-                onImport: importJSON,
-                onExport: exportJSON
-            )
-        }
+        .contentToolbar(toolbarConfiguration)
         .task {
             do {
                 try PVZCitySynchronizer.ensureCities(
@@ -116,7 +140,20 @@ struct ContentView: View {
             }
         }
         .onChange(of: selectedCity) {
+            if !locationFilter.district.isEmpty,
+               !availableDistricts.contains(locationFilter.district) {
+                locationFilter.district = ""
+            }
             selectFirstVisibleIfNeeded(force: true)
+        }
+        .onChange(of: availableDistricts) {
+            if !locationFilter.district.isEmpty,
+               !availableDistricts.contains(locationFilter.district) {
+                locationFilter.district = ""
+            }
+        }
+        .onChange(of: availableMarketplaces) {
+            locationFilter.marketplaces.formIntersection(availableMarketplaces)
         }
         .onChange(of: filteredLocations.map(\.id)) {
             selectFirstVisibleIfNeeded()
@@ -159,11 +196,35 @@ struct ContentView: View {
         }
     }
 
+    private var toolbarConfiguration: ContentToolbarConfiguration {
+        ContentToolbarConfiguration(
+            canAddLocation: !cities.isEmpty,
+            hasSelection: selectedLocation != nil,
+            sortOption: sortOptionBinding,
+            selectedDistrict: $locationFilter.district,
+            selectedMarketplaces: $locationFilter.marketplaces,
+            isFilterPopoverPresented: $isFilterPopoverPresented,
+            districts: availableDistricts,
+            marketplaces: availableMarketplaces,
+            onAddLocation: addLocation,
+            onDelete: requestDelete,
+            onResetFilters: resetFilters,
+            onImport: importJSON,
+            onExportJSON: exportJSON,
+            onExportExcel: exportExcel
+        )
+    }
+
     private func repairSelection() {
         if selectedCity != CityFilter.all, !cityNames.contains(selectedCity) {
             selectedCity = CityFilter.all
         }
         selectFirstVisibleIfNeeded()
+    }
+
+    private func resetFilters() {
+        locationFilter.reset()
+        sortOptionRawValue = PVZSortOption.alphabetical.rawValue
     }
 
     private func selectFirstVisibleIfNeeded(force: Bool = false) {
@@ -204,14 +265,6 @@ struct ContentView: View {
         modelContext.insert(location)
         selectedCity = location.city
         selectedID = location.id
-    }
-
-    private func duplicateSelected() {
-        guard let selectedLocation else { return }
-        let copy = LocationActions.makeDuplicate(of: selectedLocation, allLocations: locations)
-        modelContext.insert(copy)
-        selectedCity = copy.city
-        selectedID = copy.id
     }
 
     private func requestDelete() {
@@ -255,6 +308,7 @@ struct ContentView: View {
 
             pendingImport = nil
             selectedCity = CityFilter.all
+            resetFilters()
             selectedID = payload.locations.first?.id
             notice = ActionNotice(
                 title: "Импорт завершён",
@@ -267,16 +321,7 @@ struct ContentView: View {
 
     @MainActor
     private func exportJSON() {
-        let invalid = locations.filter {
-            !PVZValidator.validate($0, allLocations: locations).isEmpty
-        }
-        guard invalid.isEmpty else {
-            notice = ActionNotice(
-                title: "Экспорт невозможен",
-                message: "Исправьте данные: \(invalid.map(\.name).joined(separator: ", "))."
-            )
-            return
-        }
+        guard validateForExport() else { return }
 
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -294,6 +339,75 @@ struct ContentView: View {
         } catch {
             showError(title: "Ошибка экспорта", error: error)
         }
+    }
+
+    @MainActor
+    private func exportExcel() {
+        guard validateForExport() else { return }
+
+        let filename = "pick-ups-database-\(exportDateText()).xlsx"
+        guard let url = SavePanel.chooseExcelDestination(defaultName: filename) else { return }
+
+        do {
+            let data = try PVZExcelExportService.makeData(locations: locations)
+            try data.write(to: url, options: .atomic)
+            notice = ActionNotice(
+                title: "Экспорт завершён",
+                message: "Сохранено \(locations.count) ПВЗ в Excel-файл \(url.lastPathComponent)."
+            )
+        } catch {
+            showError(title: "Ошибка экспорта", error: error)
+        }
+    }
+
+    private func validateForExport() -> Bool {
+        let invalid = locations.filter {
+            !PVZValidator.validate($0, allLocations: locations).isEmpty
+        }
+        guard invalid.isEmpty else {
+            notice = ActionNotice(
+                title: "Экспорт невозможен",
+                message: "Исправьте данные: \(invalid.map(\.name).joined(separator: ", "))."
+            )
+            return false
+        }
+        return true
+    }
+
+    private func exportDateText() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: .now)
+    }
+
+    private func locationSort(_ lhs: PVZLocation, _ rhs: PVZLocation) -> Bool {
+        let primaryComparison: ComparisonResult
+        switch sortOption {
+        case .alphabetical:
+            primaryComparison = lhs.name.localizedStandardCompare(rhs.name)
+        case .district:
+            primaryComparison = compareOptionalText(lhs.district, rhs.district)
+        case .marketplace:
+            primaryComparison = compareOptionalText(
+                lhs.marketplaces.sorted().joined(separator: ", "),
+                rhs.marketplaces.sorted().joined(separator: ", ")
+            )
+        }
+
+        if primaryComparison == .orderedSame {
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
+        return primaryComparison == .orderedAscending
+    }
+
+    private func compareOptionalText(_ lhs: String, _ rhs: String) -> ComparisonResult {
+        let left = lhs.trimmingCharacters(in: .whitespacesAndNewlines)
+        let right = rhs.trimmingCharacters(in: .whitespacesAndNewlines)
+        if left.isEmpty != right.isEmpty {
+            return left.isEmpty ? .orderedDescending : .orderedAscending
+        }
+        return left.localizedStandardCompare(right)
     }
 
     private func showError(title: String, error: Error) {

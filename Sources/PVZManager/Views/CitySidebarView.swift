@@ -10,7 +10,6 @@ struct CitySidebarView: View {
         List(selection: $selection) {
             sidebarRow(
                 title: CityFilter.all,
-                icon: "shippingbox",
                 count: locations.count
             )
             .tag(CityFilter.all)
@@ -19,7 +18,6 @@ struct CitySidebarView: View {
                 ForEach(cities) { city in
                     sidebarRow(
                         title: city.name,
-                        icon: "building.2",
                         count: locations.filter { $0.city == city.name }.count
                     )
                     .tag(city.name)
@@ -43,9 +41,9 @@ struct CitySidebarView: View {
         }
     }
 
-    private func sidebarRow(title: String, icon: String, count: Int) -> some View {
+    private func sidebarRow(title: String, count: Int) -> some View {
         HStack {
-            Label(title, systemImage: icon)
+            Text(title)
             Spacer()
             Text(count, format: .number)
                 .font(.caption.monospacedDigit())

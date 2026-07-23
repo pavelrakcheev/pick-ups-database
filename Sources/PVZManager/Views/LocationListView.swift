@@ -4,6 +4,7 @@ struct LocationListView: View {
     let locations: [PVZLocation]
     @Binding var selection: UUID?
     let searchText: String
+    let hasActiveFilters: Bool
 
     var body: some View {
         List(selection: $selection) {
@@ -23,14 +24,20 @@ struct LocationListView: View {
         }
         .overlay {
             if locations.isEmpty {
-                if searchText.isEmpty {
+                if !searchText.isEmpty {
+                    ContentUnavailableView.search(text: searchText)
+                } else if hasActiveFilters {
+                    ContentUnavailableView(
+                        "Нет подходящих ПВЗ",
+                        systemImage: "line.3.horizontal.decrease.circle",
+                        description: Text("Измените или сбросьте фильтры")
+                    )
+                } else {
                     ContentUnavailableView(
                         "Пунктов пока нет",
                         systemImage: "shippingbox",
                         description: Text("Создайте первый ПВЗ или импортируйте JSON-файл")
                     )
-                } else {
-                    ContentUnavailableView.search(text: searchText)
                 }
             }
         }

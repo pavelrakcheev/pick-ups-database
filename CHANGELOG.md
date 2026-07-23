@@ -2,6 +2,26 @@
 
 All notable changes to Pick-ups database are documented here.
 
+## [1.2.0] - 2026-07-23
+
+### Added
+
+- Added sorting of pick-up points by name, district, or marketplace.
+- Added district selection and multi-select marketplace filters with select-all and reset actions.
+- Added local Excel `.xlsx` export with all PVZ business fields, a frozen header row, filters, and readable column widths.
+
+### Changed
+
+- Removed city and “Все ПВЗ” icons from the sidebar for a cleaner hierarchy.
+- Combined JSON and Excel export options into one native toolbar menu.
+- Separated toolbar actions into explicit circular Liquid Glass controls.
+- Replaced nested filter menus with a persistent popover so multi-select changes stay open and update immediately.
+- Updated the application bundle version to 1.2.0.
+
+### Removed
+
+- Removed the PVZ duplication action from the toolbar.
+
 ## [1.1.0] - 2026-07-23
 
 ### Changed
@@ -28,5 +48,6 @@ All notable changes to Pick-ups database are documented here.
 - Empty first launch with no bundled business data.
 - Local SwiftData persistence and adaptive application icon.
 
+[1.2.0]: https://github.com/pavelrakcheev/pick-ups-database/releases/tag/v1.2.0
 [1.1.0]: https://github.com/pavelrakcheev/pick-ups-database/releases/tag/v1.1.0
 [1.0.0]: https://github.com/pavelrakcheev/pick-ups-database/releases/tag/v1.0.0
