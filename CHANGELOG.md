@@ -7,12 +7,14 @@ All notable changes to Pick-ups database are documented here.
 ### Added
 
 - Added sorting of pick-up points by name, district, or marketplace.
+- Added district selection and multi-select marketplace filters with select-all and reset actions.
 - Added local Excel `.xlsx` export with all PVZ business fields, a frozen header row, filters, and readable column widths.
 
 ### Changed
 
 - Removed city and “Все ПВЗ” icons from the sidebar for a cleaner hierarchy.
 - Combined JSON and Excel export options into one native toolbar menu.
+- Separated toolbar actions into explicit circular Liquid Glass controls.
 - Updated the application bundle version to 1.2.0.
 
 ### Removed
