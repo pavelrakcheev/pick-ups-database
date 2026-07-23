@@ -5,7 +5,7 @@ MODE="${1:-run}"
 APP_NAME="PVZManager"
 APP_DISPLAY_NAME="Pick-ups database"
 BUNDLE_ID="app.pickups.database"
-MIN_SYSTEM_VERSION="15.0"
+MIN_SYSTEM_VERSION="26.0"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
@@ -68,9 +68,9 @@ cat >"$INFO_PLIST" <<PLIST
     <string>ru</string>
   </array>
   <key>CFBundleShortVersionString</key>
-  <string>1.0.0</string>
+  <string>1.1.0</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>2</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>CFBundleIconName</key>

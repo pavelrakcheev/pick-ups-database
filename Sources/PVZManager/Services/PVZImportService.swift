@@ -10,7 +10,6 @@ enum PVZImportService {
         case unsupportedSchema(Int)
         case emptyCityName
         case duplicateCity(String)
-        case duplicateLocationID(Int)
         case invalidLocation(String, String)
 
         var errorDescription: String? {
@@ -21,8 +20,6 @@ enum PVZImportService {
                 "В файле найден город без названия."
             case .duplicateCity(let city):
                 "Город «\(city)» встречается в файле несколько раз."
-            case .duplicateLocationID(let identifier):
-                "Номер ПВЗ №\(identifier) встречается в файле несколько раз."
             case .invalidLocation(let name, let message):
                 "ПВЗ «\(name)»: \(message)"
             }
@@ -34,12 +31,12 @@ enum PVZImportService {
         decoder.dateDecodingStrategy = .iso8601
         let document = try decoder.decode(PVZExportDocument.self, from: data)
 
-        guard (1...2).contains(document.schemaVersion) else {
+        guard (1...3).contains(document.schemaVersion) else {
             throw ImportError.unsupportedSchema(document.schemaVersion)
         }
 
         var normalizedCities = Set<String>()
-        var usedIdentifiers = Set<Int>()
+        var usedInternalIdentifiers = Set<Int>()
         var cityNames: [String] = []
         var locations: [PVZLocation] = []
 
@@ -54,11 +51,17 @@ enum PVZImportService {
             cityNames.append(city)
 
             for record in document.cities[rawCity, default: []] {
-                guard usedIdentifiers.insert(record.legacyID).inserted else {
-                    throw ImportError.duplicateLocationID(record.legacyID)
+                let internalID: Int
+                if let legacyID = record.legacyID,
+                   legacyID > 0,
+                   usedInternalIdentifiers.insert(legacyID).inserted {
+                    internalID = legacyID
+                } else {
+                    internalID = (1...).first { !usedInternalIdentifiers.contains($0) } ?? 1
+                    usedInternalIdentifiers.insert(internalID)
                 }
 
-                let location = record.makeLocation(city: city)
+                let location = record.makeLocation(city: city, internalID: internalID)
                 if let issue = PVZValidator.validate(location, allLocations: locations + [location]).first {
                     throw ImportError.invalidLocation(location.name, issue.message)
                 }

@@ -7,7 +7,7 @@ struct PVZExportDocument: Codable, Sendable {
 }
 
 struct PVZExportLocation: Codable, Sendable {
-    let legacyID: Int
+    let legacyID: Int?
     let name: String
     let address: String
     let district: String
@@ -17,7 +17,7 @@ struct PVZExportLocation: Codable, Sendable {
     let employeeCount: Int
 
     init(
-        legacyID: Int,
+        legacyID: Int? = nil,
         name: String,
         address: String,
         district: String,
@@ -37,7 +37,7 @@ struct PVZExportLocation: Codable, Sendable {
     }
 
     init(location: PVZLocation) {
-        legacyID = location.legacyID
+        legacyID = nil
         name = location.name
         address = location.address
         district = location.district
@@ -47,9 +47,9 @@ struct PVZExportLocation: Codable, Sendable {
         employeeCount = location.employeeCount
     }
 
-    func makeLocation(city: String) -> PVZLocation {
+    func makeLocation(city: String, internalID: Int) -> PVZLocation {
         PVZLocation(
-            legacyID: legacyID,
+            legacyID: internalID,
             city: city,
             name: name,
             address: address,
@@ -59,5 +59,40 @@ struct PVZExportLocation: Codable, Sendable {
             closingTime: closingTime,
             employeeCount: employeeCount
         )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case legacyID
+        case name
+        case address
+        case district
+        case marketplaces
+        case openingTime
+        case closingTime
+        case employeeCount
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        legacyID = try container.decodeIfPresent(Int.self, forKey: .legacyID)
+        name = try container.decode(String.self, forKey: .name)
+        address = try container.decode(String.self, forKey: .address)
+        district = try container.decode(String.self, forKey: .district)
+        marketplaces = try container.decode([String].self, forKey: .marketplaces)
+        openingTime = try container.decode(String.self, forKey: .openingTime)
+        closingTime = try container.decode(String.self, forKey: .closingTime)
+        employeeCount = try container.decode(Int.self, forKey: .employeeCount)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(legacyID, forKey: .legacyID)
+        try container.encode(name, forKey: .name)
+        try container.encode(address, forKey: .address)
+        try container.encode(district, forKey: .district)
+        try container.encode(marketplaces, forKey: .marketplaces)
+        try container.encode(openingTime, forKey: .openingTime)
+        try container.encode(closingTime, forKey: .closingTime)
+        try container.encode(employeeCount, forKey: .employeeCount)
     }
 }

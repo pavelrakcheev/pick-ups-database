@@ -32,13 +32,11 @@ struct PVZValidationTests {
         #expect(PVZValidator.validate(reversed, allLocations: [reversed]).contains { $0.field == .closingTime })
     }
 
-    @Test func duplicateLegacyIdentifierIsRejected() {
+    @Test func legacyIdentifierDoesNotAffectBusinessValidation() {
         let first = makeLocation(legacyID: 7)
         let second = makeLocation(legacyID: 7)
 
-        let issues = PVZValidator.validate(first, allLocations: [first, second])
-
-        #expect(issues.contains { $0.field == .legacyID })
+        #expect(PVZValidator.validate(first, allLocations: [first, second]).isEmpty)
     }
 
     private func makeLocation(

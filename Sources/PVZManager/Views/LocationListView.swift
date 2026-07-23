@@ -3,21 +3,15 @@ import SwiftUI
 struct LocationListView: View {
     let locations: [PVZLocation]
     @Binding var selection: UUID?
-    @Binding var searchText: String
+    let searchText: String
 
     var body: some View {
         List(selection: $selection) {
             ForEach(locations) { location in
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack {
-                        Text(location.name)
-                            .fontWeight(.medium)
-                            .lineLimit(1)
-                        Spacer()
-                        Text("№\(location.legacyID)")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(location.name)
+                        .fontWeight(.medium)
+                        .lineLimit(1)
                     Text(location.address)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -40,7 +34,6 @@ struct LocationListView: View {
                 }
             }
         }
-        .searchable(text: $searchText, placement: .toolbar, prompt: "Название, адрес или район")
         .navigationTitle("Пункты выдачи")
     }
 }

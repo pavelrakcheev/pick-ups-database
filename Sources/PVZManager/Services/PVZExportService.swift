@@ -10,8 +10,7 @@ enum PVZExportService {
             .mapValues { cityLocations in
                 cityLocations
                     .sorted {
-                        if $0.legacyID == $1.legacyID { return $0.name < $1.name }
-                        return $0.legacyID < $1.legacyID
+                        $0.name.localizedStandardCompare($1.name) == .orderedAscending
                     }
                     .map(PVZExportLocation.init)
             }
@@ -23,7 +22,7 @@ enum PVZExportService {
         }
 
         let document = PVZExportDocument(
-            schemaVersion: 2,
+            schemaVersion: 3,
             exportedAt: exportedAt,
             cities: grouped
         )
