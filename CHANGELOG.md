@@ -2,7 +2,7 @@
 
 All notable changes to Pick-ups database are documented here.
 
-## [Unreleased]
+## [1.2.0] - 2026-07-23
 
 ### Added
 
@@ -48,5 +48,6 @@ All notable changes to Pick-ups database are documented here.
 - Empty first launch with no bundled business data.
 - Local SwiftData persistence and adaptive application icon.
 
+[1.2.0]: https://github.com/pavelrakcheev/pick-ups-database/releases/tag/v1.2.0
 [1.1.0]: https://github.com/pavelrakcheev/pick-ups-database/releases/tag/v1.1.0
 [1.0.0]: https://github.com/pavelrakcheev/pick-ups-database/releases/tag/v1.0.0
